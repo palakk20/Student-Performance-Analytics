@@ -1,10 +1,21 @@
-import pandas as pd
+
 import streamlit as st
+import pandas as pd
 import matplotlib.pyplot as plt
+from pathlib import Path
 
-st.set_page_config(page_title="Student Performance Dashboard", layout="wide")
+# Load the provided CSV dataset
+BASE_DIR = Path(__file__).parent
+CSV_FILE = BASE_DIR / "StudentPerformanceFactors - StudentPerformanceFactors.csv"
 
-df = pd.read_excel("StudentPerformanceFactors.xlsx")
+df = pd.read_csv(CSV_FILE)
+
+# Handle missing values
+for col in df.select_dtypes(include="number").columns:
+    df[col] = df[col].fillna(df[col].median())
+
+for col in df.select_dtypes(include="object").columns:
+    df[col] = df[col].fillna(df[col].mode().iloc[0])
 
 # Create performance category
 df['Performance_Category'] = df['Exam_Score'].apply(
@@ -12,41 +23,48 @@ df['Performance_Category'] = df['Exam_Score'].apply(
     'Good' if x >= 60 else 'Needs Improvement'
 )
 
-# Display dashboard title
+# Dashboard title
 st.title("Student Performance Analytics Dashboard")
 
-# Display overall statistics
+# Overall student statistics
+st.subheader("Overall Student Statistics")
+
 col1, col2, col3 = st.columns(3)
 
 col1.metric("Average Exam Score", round(df['Exam_Score'].mean(), 2))
 col2.metric("Average Attendance", round(df['Attendance'].mean(), 2))
 col3.metric("Average Study Hours", round(df['Hours_Studied'].mean(), 2))
 
-# Create interactive filters
+# Interactive filters
 st.sidebar.header("Student Filters")
+
+gender_options = sorted(df['Gender'].unique().tolist())
+parent_options = sorted(df['Parental_Involvement'].unique().tolist())
+resource_options = sorted(df['Access_to_Resources'].unique().tolist())
+motivation_options = sorted(df['Motivation_Level'].unique().tolist())
 
 gender = st.sidebar.multiselect(
     "Gender",
-    df['Gender'].dropna().unique(),
-    default=df['Gender'].dropna().unique()
+    gender_options,
+    default=gender_options
 )
 
 parent = st.sidebar.multiselect(
     "Parental Involvement",
-    df['Parental_Involvement'].dropna().unique(),
-    default=df['Parental_Involvement'].dropna().unique()
+    parent_options,
+    default=parent_options
 )
 
 resources = st.sidebar.multiselect(
     "Access to Resources",
-    df['Access_to_Resources'].dropna().unique(),
-    default=df['Access_to_Resources'].dropna().unique()
+    resource_options,
+    default=resource_options
 )
 
 motivation = st.sidebar.multiselect(
     "Motivation Level",
-    df['Motivation_Level'].dropna().unique(),
-    default=df['Motivation_Level'].dropna().unique()
+    motivation_options,
+    default=motivation_options
 )
 
 # Filter student records
@@ -64,7 +82,7 @@ st.dataframe(filtered_df, use_container_width=True)
 
 if not filtered_df.empty:
 
-    # Display average exam score by gender
+    # Bar Chart
     st.subheader("Average Exam Score by Gender")
 
     fig, ax = plt.subplots()
@@ -75,35 +93,47 @@ if not filtered_df.empty:
 
     ax.set_xlabel("Gender")
     ax.set_ylabel("Average Exam Score")
+    fig.tight_layout()
+
     st.pyplot(fig)
     plt.close(fig)
 
-    # Display performance category distribution
+    # Pie Chart
     st.subheader("Performance Category Distribution")
 
     fig, ax = plt.subplots()
 
     filtered_df['Performance_Category'].value_counts().plot(
-        kind='pie', autopct='%1.1f%%', ax=ax
+        kind='pie',
+        autopct='%1.1f%%',
+        ax=ax
     )
 
     ax.set_ylabel("")
+    fig.tight_layout()
+
     st.pyplot(fig)
     plt.close(fig)
 
-    # Display exam score distribution
+    # Histogram
     st.subheader("Exam Score Distribution")
 
     fig, ax = plt.subplots()
 
-    ax.hist(filtered_df['Exam_Score'], bins=10, edgecolor='black')
+    ax.hist(
+        filtered_df['Exam_Score'],
+        bins=10,
+        edgecolor='black'
+    )
+
     ax.set_xlabel("Exam Score")
     ax.set_ylabel("Number of Students")
+    fig.tight_layout()
 
     st.pyplot(fig)
     plt.close(fig)
 
-    # Display study hours and exam score relationship
+    # Scatter Plot
     st.subheader("Study Hours vs Exam Score")
 
     fig, ax = plt.subplots()
@@ -115,11 +145,12 @@ if not filtered_df.empty:
 
     ax.set_xlabel("Hours Studied")
     ax.set_ylabel("Exam Score")
+    fig.tight_layout()
 
     st.pyplot(fig)
     plt.close(fig)
 
-    # Display comparative summary table
+    # Comparative Summary
     st.subheader("Average Exam Score by Parental Involvement")
 
     summary = filtered_df.groupby(

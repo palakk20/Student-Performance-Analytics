@@ -1,14 +1,14 @@
+
 import streamlit as st
 import sqlite3
 import pandas as pd
-
-st.set_page_config(
-    page_title="Student Performance Management System",
-    layout="wide"
-)
+from pathlib import Path
 
 # Create database connection
-conn = sqlite3.connect("student_performance.db")
+BASE_DIR = Path(__file__).parent
+DB_PATH = BASE_DIR / "student_performance.db"
+
+conn = sqlite3.connect(str(DB_PATH))
 cursor = conn.cursor()
 
 st.title("Student Performance Management System")
